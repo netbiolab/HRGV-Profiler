@@ -11,7 +11,7 @@ Preprocessed FASTQ → Kraken2 → Coverage filtering → Bracken → Abundance 
                                              Length normalization → Relative abundance
 ```
 
-**Development version: `0.1.0.dev0`.** Complete workflows are implemented for all three HRGV databases. Individual stage commands currently provide help and configuration previews only. Choose either Conda installation for a complete environment or GitHub source installation for an existing tool environment. Both use the same profiler and commands.
+**Development version: `0.1.0.dev0`.**
 
 ## Contents
 
