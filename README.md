@@ -11,10 +11,12 @@ Preprocessed FASTQ → Kraken2 → Coverage filtering → Bracken → Abundance 
                                              Length normalization → Relative abundance
 ```
 
-**Development version: `0.1.0.dev0`.**
+**Development version: `0.1.0.dev0`.** Complete workflows are available for all
+three DBs. Individual stage commands currently support help and previews only.
 
 ## Contents
 
+- [Easy run](#easy-run)
 - [Installation](#installation)
   - [Option A: Conda environment](#option-a-conda-environment-recommended)
   - [Option B: GitHub source](#option-b-github-source)
@@ -28,6 +30,43 @@ Preprocessed FASTQ → Kraken2 → Coverage filtering → Bracken → Abundance 
 - [Troubleshooting](#troubleshooting)
 - [Resources](#resources)
 
+## Easy run
+
+After [installation](#installation), activate your environment, prepare
+`samples.tsv`, and [download and extract your database](#choose-and-prepare-a-database).
+Then run the complete workflow with all analysis parameters at their defaults:
+
+```bash
+hrgv-profiler taxonomy --input samples.tsv --db repr_votus --db-path /absolute/path/to/repr_votus_db --out-dir results/repr_votus
+```
+
+Replace the database path with the extracted directory containing `hash.k2d`.
+The same command processes one or multiple samples. The output directory must
+be new or empty. **No feature metadata file or extra normalization options are
+needed.**
+
+This command uses:
+
+| Setting | Default behavior |
+|---|---|
+| Kraken2 confidence | `0.2` |
+| Minimizer coverage threshold | `0.1` (10%) |
+| Bracken read length | Nearest available DB length to the mean of up to 10,000 prefix reads/read pairs per sample |
+| Bracken minimum reads | `10` |
+| Output rank | Species/vOTU |
+| Normalization | Genome-length correction followed by relative abundance |
+| Taxonomy and lengths | Automatically loaded from packaged HRGV v8 metadata |
+| Parallelism | One worker per stage; one Kraken2 thread |
+
+The main result is `results/repr_votus/04_tables/species_relative_abundance.tsv`.
+Logs, intermediate reports and sample statistics are saved in the same output
+directory.
+
+To add genus or family tables, append **`--rank genus`** or **`--rank family`**.
+To use 10 Kraken2 threads, append **`--cpus 10 --kraken2-threads 10`**.
+For a concat database, change `--db` and `--db-path` to the matching DB; its
+coverage level, Bracken level and normalization lengths are selected automatically.
+
 ## Installation
 
 Choose **one** installation method. Both install the same development version;
@@ -38,9 +77,9 @@ the difference is how dependencies are managed.
 | **Conda environment** | A new, complete analysis environment | Python, NumPy, pandas, Kraken2, Bracken and HRGV-Profiler | Conda and Git |
 | **GitHub source** | An existing Python/tool environment | HRGV-Profiler and its Python library dependencies | Python ≥3.10, Git, Kraken2 and Bracken |
 
-Both methods require the HRGV database and matching feature metadata, prepared
-in the [next section](#choose-and-prepare-a-database). Installation does not
-download these datasets.
+Both methods include matching HRGV length and taxonomy metadata automatically.
+The Kraken2 database is downloaded and extracted separately as described in the
+[next section](#choose-and-prepare-a-database).
 
 ### Option A: Conda environment (recommended)
 
@@ -208,33 +247,23 @@ database<N>mers.kmer_distrib
 
 `--db-path` overrides database-root lookup. Always also specify `--db` to select the correct filtering and normalization rules.
 
-### Feature metadata
+### Automatic taxonomy and genome lengths
 
-The current version requires a matching **feature metadata TSV** in addition to the Kraken2 database. Downloading a database does not automatically create this file. Supply it with `--feature-metadata`, or place it at `<extracted_db>/feature_metadata.tsv`.
+**Users do not need to prepare or specify feature metadata.** Both GitHub source
+and Conda installations include compact resources for all three HRGV databases.
+Selecting `--db` automatically loads the appropriate taxonomy and genome lengths.
 
-| Column | Required for | Contents |
-|---|---|---|
-| `feature` | All runs | Unique feature name, exactly matching Bracken output |
-| `length_bp` | All runs | Positive representative length or vOTU member-genome median, according to the DB table above |
-| `species` | `concat_variants` | Parent vOTU name for each variant |
-| `genus` | `--rank genus` | Genus assigned to each feature |
-| `family` | `--rank family` | Family assigned to each feature |
+The resources use the authoritative `HRGV_ALL_GENOMES_META_v8.tsv`, including
+**`HRGV_ICTV_RESOLVED_TAXONOMY`** for genus, family and resolved species annotations.
+HRGV labels present in that column are retained where an ICTV name is unavailable.
+vOTU and variant IDs remain stable; genus and family tables use the resolved labels.
 
-Illustrative vOTU metadata:
+- `repr_votus`: representative genome length.
+- `concat_variants` and `concat_votus`: median genome length of all members of each vOTU.
 
-```tsv
-feature	length_bp	genus	family
-s__HRGV_vOTU000001	42000	g__HRGV_vGEN00001	f__HRGV_vFAM00001
-```
-
-Illustrative variant metadata:
-
-```tsv
-feature	length_bp	species	genus	family
-var__HRGV_GENOME000001	42000	s__HRGV_vOTU000001	g__HRGV_vGEN00001	f__HRGV_vFAM00001
-```
-
-These example identifiers and lengths are placeholders. Use metadata matching your selected HRGV database. All variants belonging to one vOTU must use that vOTU's member-genome median length. Length metadata is currently required even with `--no-length-normalization`.
+The original metadata file is not needed on the user's machine. Package resources
+include provenance and checksums. The annotations used for output features are
+saved to `05_summary/feature_annotations.tsv`.
 
 ## Prepare the sample manifest
 
@@ -265,16 +294,17 @@ sample_B	/data/sample_B.fastq
 
 ## Run profiling
 
-### Quick start
+### Example with explicit resource settings
 
-After activating either installation environment, use the same commands below.
+The [Easy run](#easy-run) command uses all defaults. To request genus tables and
+explicit resource settings, use the following example after activating either
+installation environment:
 
 ```bash
 hrgv-profiler taxonomy \
   --input samples.tsv \
   --db repr_votus \
   --db-path /absolute/path/to/repr_votus_db \
-  --feature-metadata /absolute/path/to/repr_votus_metadata.tsv \
   --out-dir results/repr_votus \
   --cpus 10 --kraken2-threads 10 \
   --coverage-workers 3 --bracken-workers 3 --table-workers 3 \
@@ -287,18 +317,18 @@ The output directory must be **new or empty**. `--out-dir` is the result directo
 
 ### One-line commands for each DB
 
-Replace the example paths with your own database and metadata paths:
+Replace the example database paths with your own extracted database directories:
 
 ```bash
-hrgv-profiler taxonomy --input samples.tsv --db repr_votus --db-path /data/db/repr_votus --feature-metadata /data/meta/repr_votus.tsv --out-dir results/repr_votus --cpus 10 --kraken2-threads 10 --coverage-workers 3 --bracken-workers 3 --table-workers 3 --rank genus
+hrgv-profiler taxonomy --input samples.tsv --db repr_votus --db-path /data/db/repr_votus --out-dir results/repr_votus --cpus 10 --kraken2-threads 10 --coverage-workers 3 --bracken-workers 3 --table-workers 3 --rank genus
 ```
 
 ```bash
-hrgv-profiler taxonomy --input samples.tsv --db concat_variants --db-path /data/db/concat_variants --feature-metadata /data/meta/concat_variants.tsv --out-dir results/concat_variants --cpus 10 --kraken2-threads 10 --coverage-workers 3 --bracken-workers 3 --table-workers 3 --rank genus
+hrgv-profiler taxonomy --input samples.tsv --db concat_variants --db-path /data/db/concat_variants --out-dir results/concat_variants --cpus 10 --kraken2-threads 10 --coverage-workers 3 --bracken-workers 3 --table-workers 3 --rank genus
 ```
 
 ```bash
-hrgv-profiler taxonomy --input samples.tsv --db concat_votus --db-path /data/db/concat_votus --feature-metadata /data/meta/concat_votus.tsv --out-dir results/concat_votus --cpus 10 --kraken2-threads 10 --coverage-workers 3 --bracken-workers 3 --table-workers 3 --rank genus
+hrgv-profiler taxonomy --input samples.tsv --db concat_votus --db-path /data/db/concat_votus --out-dir results/concat_votus --cpus 10 --kraken2-threads 10 --coverage-workers 3 --bracken-workers 3 --table-workers 3 --rank genus
 ```
 
 ### Preview before running
@@ -315,7 +345,7 @@ Validate a manifest and preview Bracken read-length selection without running th
 hrgv-profiler taxonomy --input samples.tsv --db repr_votus --db-path /data/db/repr_votus --out-dir preview --dry-run
 ```
 
-A dry run writes a log and configuration files. Use a **different output directory** for the actual analysis. A dry run is not a complete check of executable availability, feature metadata or database integrity.
+A dry run writes a log and configuration files. Use a **different output directory** for the actual analysis. A dry run is not a complete check of executable availability, packaged metadata or database integrity.
 
 ## Options
 
@@ -386,9 +416,11 @@ Start with these files:
 | `04_tables/species_length_normalized.tsv` | Length-normalized vOTU abundance |
 | `04_tables/species_relative_abundance.tsv` | vOTU relative abundance, as fractions |
 | `04_tables/genus_relative_abundance.tsv` | Genus relative abundance when `--rank genus` is requested |
+| `04_tables/family_relative_abundance.tsv` | Family relative abundance when `--rank family` is requested |
 | `05_summary/sample_statistics.tsv` | Total, classified and unclassified reads; retained features; Bracken totals |
 | `05_summary/bracken_read_lengths.tsv` | Sampled mean lengths and selected Bracken distributions |
-| `05_summary/run_config.json` | Settings, worker counts, tool paths and versions |
+| `05_summary/run_config.json` | Settings, worker counts, tool paths, versions and metadata source |
+| `05_summary/feature_annotations.tsv` | Genome lengths and resolved taxonomy for output features |
 | `05_summary/table_validation.json` | Table dimensions and relative-abundance column sums |
 
 Tables have **features as rows and samples as columns**. `concat_variants` additionally writes variant tables. `--rank family` writes family tables instead of genus tables. Length-normalized files are omitted when length normalization is disabled.
@@ -409,8 +441,8 @@ Length correction is applied at the lowest estimated rank before aggregation. Fo
 | `--rank` | Availability | Tables |
 |---|---|---|
 | `species` (default) | All DBs | vOTU tables; variant tables also retained for `concat_variants` |
-| `genus` | All DBs, with genus metadata | Adds genus tables |
-| `family` | All DBs, with family metadata | Adds family tables |
+| `genus` | All DBs | Adds genus tables |
+| `family` | All DBs | Adds family tables |
 | `variant` | `concat_variants` only | Variant and vOTU tables |
 
 Use `--no-length-normalization` to calculate relative abundance directly from estimated reads. Relative-abundance columns sum to **1**, not 100. Samples with zero estimated abundance retain zero-valued relative abundances and emit a warning. Log and CLR transformations are not included.
@@ -424,13 +456,20 @@ Use `--no-length-normalization` to calculate relative abundance directly from es
 | `conda install hrgv-profiler` cannot find a package | Use `conda env create -f environment.yml` from the cloned repository; direct channel installation is not yet available. |
 | Conda environment already exists | Activate the existing environment, or update it with `conda env update -f environment.yml`. |
 | Missing DB file | Point `--db-path` to the directory containing `hash.k2d`, not its parent or the archive. |
-| Missing feature metadata | Supply a matching TSV with `--feature-metadata`. Database downloads do not create it. |
+| Packaged metadata is missing | Reinstall HRGV-Profiler; ensure that the `hrgv_data/` directory is included in the source checkout. |
 | Missing Bracken distribution | Check the extracted `database<N>mers.kmer_distrib` files or choose an available manual length. |
 | Output directory is not empty | Choose a new directory. Existing results are not overwritten or resumed. |
 | Tool execution failed | Read `hrgv-profiler.log` and the corresponding file in `logs/`. |
 | Individual stage does not execute | Use the complete `taxonomy` workflow; stage execution is not yet implemented. |
 
-Local end-to-end tests covered three paired-end samples with each database, including read-count accounting, table construction, rank aggregation and normalization. A fresh Conda installation was also tested from outside the source directory; its five representative-vOTU abundance tables exactly matched the source-based validation results. The scripts under `tests/` reference local development data and are not a portable example dataset.
+Local end-to-end tests covered three paired-end samples with each database,
+including species/vOTU, genus and family outputs, and variant outputs for
+`concat_variants`. Checks included read-count accounting, length normalization,
+aggregation against the v8 taxonomy, and relative-abundance sums. A fresh Conda
+installation was also tested from outside the source directory. These checks
+cover the tested inputs and default analysis settings, not every possible input
+or parameter combination. The scripts under `tests/` reference local development
+data and are not a portable example dataset.
 
 ## Resources
 
