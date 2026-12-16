@@ -1,0 +1,14 @@
+include environment.yml
+prune tests
+prune repr_votus
+prune results
+global-exclude *.pyc
+
+recursive-include hrgv_data *.tsv.gz *.json
+include scripts/build_feature_metadata.py
+
+recursive-include examples *.py *.md *.json *.fastq.gz
+exclude examples/samples.tsv
+prune github_release
+
+recursive-include tests_unit *.py

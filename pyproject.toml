@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hrgv-profiler"
+version = "0.1.0.dev0"
+description = "Taxonomic profiling of metagenomic reads with Human Reference Gut Virome catalogs"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.23,<3", "pandas>=1.5,<3"]
+
+[project.scripts]
+hrgv-profiler = "hrgv_profiler:main"
+
+[project.urls]
+Repository = "https://github.com/netbiolab/HRGV-Profiler"
+
+[tool.setuptools]
+packages = ["hrgv_data"]
+py-modules = ["hrgv_profiler", "taxonomy_pipeline", "coverage_filtering", "bracken_lengths", "progress_display"]
+
+[tool.setuptools.package-data]
+hrgv_data = ["*.tsv.gz", "provenance.json"]

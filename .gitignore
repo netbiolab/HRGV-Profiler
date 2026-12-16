@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.env
+/tests/
+/repr_votus/
+/results/
+/example_results/
+/github_release/
+examples/samples.tsv
+*.log
+.DS_Store

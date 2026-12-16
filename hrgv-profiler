@@ -1,0 +1,3 @@
+#!/usr/bin/env python3
+from hrgv_profiler import main
+raise SystemExit(main())

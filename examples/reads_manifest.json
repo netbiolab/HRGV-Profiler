@@ -1,0 +1,26 @@
+[
+  {
+    "sample_id": "ERR2045159",
+    "read_pairs": 10000,
+    "files": {
+      "ERR2045159_1.fastq.gz": "0cd184c7fa4acd82f6e56558eddb34cc108826b703a925859a011b26e9337f56",
+      "ERR2045159_2.fastq.gz": "4976c373b35daac5465c9c620e0d65c9d386149e65eb43b0e12fbecc8e1a813a"
+    }
+  },
+  {
+    "sample_id": "ERR2045158",
+    "read_pairs": 10000,
+    "files": {
+      "ERR2045158_1.fastq.gz": "fed0a12173f1e91e03fb0c2dfd6a8b46e0ec83f2cf6443d750ab19c2dec83b4a",
+      "ERR2045158_2.fastq.gz": "bd7606508bfe9af3b32f79cb31754703a5534ce6880a5002130f26a9402e399a"
+    }
+  },
+  {
+    "sample_id": "ERR2045157",
+    "read_pairs": 10000,
+    "files": {
+      "ERR2045157_1.fastq.gz": "5d02fdbd2843298b5cde31e0f8d1982dcdcbd106ecea28738e1da121b65d52cd",
+      "ERR2045157_2.fastq.gz": "75db5d90cefb01f0b3c4136fb58f9af77c4d910960710653c0df66b3f46a3a5d"
+    }
+  }
+]

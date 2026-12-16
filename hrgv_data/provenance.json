@@ -1,0 +1,26 @@
+{
+  "source_file": "HRGV_ALL_GENOMES_META_v8.tsv",
+  "source_sha256": "5549c1c9ced41a495c5d1c9aeed71600fe84a428d0ff34df770f81a09893592c",
+  "taxonomy_column": "HRGV_ICTV_RESOLVED_TAXONOMY",
+  "genomes": 857289,
+  "votus": 251038,
+  "length_rules": {
+    "repr_votus": "representative genome length",
+    "concat_variants": "median of all vOTU member genome lengths",
+    "concat_votus": "median of all vOTU member genome lengths"
+  },
+  "resources": {
+    "repr_votus": {
+      "features": 251038,
+      "sha256": "f80164de36ee4ede88c351985b1b51d2b14fb6c4b5ce2f6276998e277d417f0f"
+    },
+    "concat_variants": {
+      "features": 857289,
+      "sha256": "b4f46e0e3012d3e37e0ad62aebac5fab761a975087e9688911f40fbcb5bc702d"
+    },
+    "concat_votus": {
+      "features": 251038,
+      "sha256": "be67679809e625f45132a86a85a82a0452d109e67f648f59f9691e522e1806a3"
+    }
+  }
+}

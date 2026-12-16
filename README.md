@@ -17,6 +17,7 @@ three DBs. Individual stage commands currently support help and previews only.
 ## Contents
 
 - [Easy run](#easy-run)
+- [Quick test with example reads](#quick-test-with-example-reads)
 - [Installation](#installation)
   - [Option A: Conda environment](#option-a-conda-environment-recommended)
   - [Option B: GitHub source](#option-b-github-source)
@@ -66,6 +67,27 @@ To add genus or family tables, append **`--rank genus`** or **`--rank family`**.
 To use 10 Kraken2 threads, append **`--cpus 10 --kraken2-threads 10`**.
 For a concat database, change `--db` and `--db-path` to the matching DB; its
 coverage level, Bracken level and normalization lengths are selected automatically.
+
+## Quick test with example reads
+
+The repository includes **three paired-end samples with 10,000 read pairs each**
+(six compressed FASTQs, about 3 MB total). After installation and DB extraction,
+run these commands from the repository directory:
+
+```bash
+python examples/prepare_samples.py
+hrgv-profiler taxonomy --input examples/samples.tsv --db repr_votus --db-path /absolute/path/to/repr_votus_db --out-dir example_results
+python examples/check_results.py example_results
+```
+
+Replace the database path with your extracted representative DB directory.
+The script prepares absolute read paths automatically. The workflow uses default
+analysis settings; the final check prints `PASS` on success. To use ten Kraken2
+threads, append `--cpus 10 --kraken2-threads 10` to the profiling command.
+
+This is an execution check, not a biological benchmark. Low-depth input may
+retain few features; the full database still needs to be loaded. See the
+[example guide](examples/README.md) for provenance, outputs and optional ranks.
 
 ## Installation
 
@@ -468,8 +490,8 @@ including species/vOTU, genus and family outputs, and variant outputs for
 aggregation against the v8 taxonomy, and relative-abundance sums. A fresh Conda
 installation was also tested from outside the source directory. These checks
 cover the tested inputs and default analysis settings, not every possible input
-or parameter combination. The scripts under `tests/` reference local development
-data and are not a portable example dataset.
+or parameter combination. Portable example reads and a result checker are
+provided under `examples/`; local development datasets are not distributed.
 
 ## Resources
 
