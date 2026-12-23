@@ -191,7 +191,7 @@ def build_parser():
         taxonomy_options(s, stage)
         s.set_defaults(stage=stage)
     e = sub.add_parser('enterotype', formatter_class=fmt,
-        help='Assign Toyama-vET / Alis-vET with the frozen HRGV model',
+        help='Assign Toyama / Alis with the frozen HRGV model',
         description='Predict viral enterotypes using HRGV-Profiler genus taxonomy and relative abundance. '
                     'Rows are features, columns are samples. Family input cannot resolve genera.')
     e.add_argument('-i', '--input', required=True, help='Length-corrected relative abundance TSV (.gz supported)')

@@ -1,5 +1,7 @@
 import gzip
 import json
+import logging
+from types import SimpleNamespace
 from pathlib import Path
 import tempfile
 import unittest
@@ -8,7 +10,7 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
-from hrgv_profiler.enterotype import load_reference, read_abundance, to_genus, predict_genus
+from hrgv_profiler.enterotype import load_reference, read_abundance, to_genus, predict_genus, run_enterotype
 from hrgv_profiler.cli import build_parser
 
 
@@ -65,17 +67,49 @@ class EnterotypeTests(unittest.TestCase):
         result = predict_genus(genus, ['g__A', 'g__missing', 'g__B'], model, self.manifest)
         np.testing.assert_allclose(model.seen, [[0.2, 0., 0.03]])
         self.assertEqual(model.seen.dtype, np.float32)
-        self.assertEqual(result.loc['s1', 'enterotype_name'], 'Toyama-vET')
-        self.assertEqual(result.loc['s1', 'enterotype'], 'VET1')
-        self.assertAlmostEqual(result.loc['s1', 'prob_Toyama_vET'], 0.8)
-        self.assertAlmostEqual(result.loc['s1', 'model_feature_abundance'], 0.23)
+        self.assertEqual(result.index.name, 'sample')
+        self.assertEqual(result.columns.tolist(), ['enterotype', 'probability'])
+        self.assertEqual(result.loc['s1', 'enterotype'], 'Toyama')
+        self.assertAlmostEqual(result.loc['s1', 'probability'], 0.8)
         self.assertEqual(result.loc['empty', 'enterotype'], 'Unassigned')
-        self.assertTrue(np.isnan(result.loc['empty', 'prob_Toyama_vET']))
+        self.assertTrue(np.isnan(result.loc['empty', 'probability']))
+
+    def test_alis_probability_uses_predicted_class_column(self):
+        genus = pd.DataFrame({'001': [0.1]}, index=['g__A'])
+        model = FakeClassifier()
+        model.classes_ = np.array([1, 0])
+        model.predict = lambda x: np.zeros(len(x), dtype=int)
+        result = predict_genus(genus, ['g__A'], model, self.manifest)
+        self.assertEqual(result.loc['001', 'enterotype'], 'Alis')
+        self.assertAlmostEqual(result.loc['001', 'probability'], 0.8)
 
     def test_zero_model_mass_never_calls_classifier(self):
         genus = pd.DataFrame({'s': [1.]}, index=['g__outside_model'])
         result = predict_genus(genus, ['g__A'], None, self.manifest)
         self.assertEqual(result.loc['s', 'enterotype'], 'Unassigned')
+
+    def test_real_model_writes_only_three_column_result(self):
+        try:
+            import xgboost
+            import sklearn
+        except ImportError:
+            self.skipTest('Install .[enterotype] to run the real-model output test')
+        frame = pd.DataFrame({'001': [0.1], 'empty': [0.]}, index=[self.features[0]])
+        frame.to_csv(self.path, sep='\t')
+        out = Path(self.tmp.name)/'result'
+        args = SimpleNamespace(input=str(self.path), output=str(out), input_rank='genus',
+                               abundance_unit='fraction', threads=1)
+        run_enterotype(args, logging.getLogger(__name__))
+        self.assertEqual(sorted(p.name for p in out.iterdir()), ['enterotypes.tsv'])
+        result = pd.read_csv(out/'enterotypes.tsv', sep='\t', dtype={'sample': str})
+        self.assertEqual(result.columns.tolist(), ['sample', 'enterotype', 'probability'])
+        self.assertEqual(result['sample'].tolist(), ['001', 'empty'])
+        self.assertIn(result.loc[0, 'enterotype'], ['Toyama', 'Alis'])
+        self.assertTrue(0. <= result.loc[0, 'probability'] <= 1.)
+        self.assertEqual(result.loc[1, 'enterotype'], 'Unassigned')
+        self.assertTrue(pd.isna(result.loc[1, 'probability']))
+        with self.assertRaises(ValueError):
+            run_enterotype(args, logging.getLogger(__name__))
 
     def test_species_and_variant_sum_without_reclosure(self):
         meta = Path(self.tmp.name)/'metadata.tsv'

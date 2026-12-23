@@ -4,13 +4,13 @@
 
 HRGV-Profiler combines Kraken2 classification, minimizer coverage filtering,
 Bracken abundance estimation and taxonomic aggregation in one workflow. A
-separate `enterotype` command assigns **Toyama-vET** or **Alis-vET** from the
+separate `enterotype` command assigns **Toyama** or **Alis** from the
 resulting relative-abundance tables using the trained HRGV reference model.
 
 ```text
 1. download-db    Download an HRGV database archive → extract it
 2. taxonomy       Preprocessed FASTQ → classification → filtering → abundance tables
-3. enterotype     Relative abundance → Toyama-vET / Alis-vET + prediction probabilities
+3. enterotype     Relative abundance → Toyama / Alis + prediction probabilities
 ```
 
 **Development release:** `0.1.0.dev0` · **Platform:** Linux · **Python:** ≥3.10
@@ -24,7 +24,7 @@ resulting relative-abundance tables using the trained HRGV reference model.
 
 ### Conda: complete environment
 
-This installs Python, NumPy, pandas, **XGBoost 3.2.0**, **Kraken2 2.17.2**,
+This installs Python, NumPy, pandas, **XGBoost 3.2.0**, scikit-learn, **Kraken2 2.17.2**,
 **Bracken 3.1** and HRGV-Profiler. Taxonomy, genome lengths and the enterotype
 model are included; Kraken2 databases are downloaded separately.
 
@@ -55,7 +55,7 @@ hrgv-profiler --help
 
 If you already have a suitable Python environment, activate it and skip the
 virtual-environment steps. `pip` does not install Kraken2 or Bracken.
-For taxonomy-only use, `python -m pip install .` omits the optional XGBoost dependency.
+For taxonomy-only use, `python -m pip install .` omits the optional XGBoost and scikit-learn dependencies.
 
 ### Update an installation
 
@@ -215,8 +215,8 @@ model to new samples; it does not cluster each new dataset or retrain the model.
 - Samples with zero abundance across all model genera are **`Unassigned`**, with
   probabilities written as `NA`. No additional confidence cutoff is applied.
 
-Predicted classes are mapped to the final names **VET1 / Toyama-vET** and
-**VET2 / Alis-vET**. These assignments use the adult reference model. The table's
+Predicted classes are mapped to the final names **Toyama** and
+**Alis**. These assignments use the adult reference model. The table's
 probabilities are classifier outputs, not an enterotype dysbiosis score.
 
 Do not use tables generated with `--no-length-normalization`. A standalone table
@@ -259,24 +259,13 @@ coverage filtering. Per-read assignments are not saved.
 
 ### Enterotype output
 
-| File | Contents |
-|---|---|
-| `enterotypes.tsv` | Sample assignments and probabilities |
-| `model_feature_coverage.tsv` | Ordered model genera and their presence in the input table |
-| `run_config.json` | Model identity, checksums, label mapping, settings and sample counts |
-
-`enterotypes.tsv` contains:
+Only `enterotypes.tsv` is written, with three columns:
 
 | Column | Meaning |
 |---|---|
 | `sample` | Input sample ID |
-| `enterotype` | `VET1`, `VET2` or `Unassigned` |
-| `enterotype_name` | `Toyama-vET`, `Alis-vET` or `Unassigned` |
-| `prob_Toyama_vET`, `prob_Alis_vET` | Class probabilities |
-| `predicted_probability` | Probability of the assigned class |
-| `model_feature_abundance` | Summed relative abundance of the model genera |
-| `detected_model_genera` | Number of model genera with positive abundance |
-| `input_genus_abundance` | Total input abundance after any genus aggregation |
+| `enterotype` | `Toyama`, `Alis` or `Unassigned` |
+| `probability` | Probability of the assigned class; `NA` for `Unassigned` |
 
 ## Options
 
@@ -351,7 +340,7 @@ See [examples/README.md](examples/README.md) for read provenance.
 | Problem | What to check |
 |---|---|
 | `hrgv-profiler` not found | Activate the environment and reinstall from the repository directory. |
-| Missing XGBoost | Update the Conda environment or run `python -m pip install '.[enterotype]'`. |
+| Missing XGBoost or scikit-learn | Update the Conda environment or run `python -m pip install '.[enterotype]'`. |
 | Kraken2 or Bracken not found | Check `PATH`, or supply `--kraken2-executable` / `--bracken-executable`. |
 | Missing database file | Point `--db-path` to the directory containing `hash.k2d`. |
 | Missing Bracken distribution | Check `database<N>mers.kmer_distrib`, or select an available read length. |

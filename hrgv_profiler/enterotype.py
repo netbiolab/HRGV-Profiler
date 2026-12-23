@@ -91,13 +91,7 @@ def predict_genus(genus, features, classifier, manifest):
     result = pd.DataFrame(index=aligned.index)
     result.index.name = 'sample'
     result['enterotype'] = 'Unassigned'
-    result['enterotype_name'] = 'Unassigned'
-    result['prob_Toyama_vET'] = np.nan
-    result['prob_Alis_vET'] = np.nan
-    result['predicted_probability'] = np.nan
-    result['model_feature_abundance'] = mass
-    result['detected_model_genera'] = (aligned > 0).sum(axis=1)
-    result['input_genus_abundance'] = genus.sum(axis=0).reindex(aligned.index)
+    result['probability'] = np.nan
     if valid.any():
         matrix = aligned.loc[valid].to_numpy(dtype='float32')
         probabilities = classifier.predict_proba(matrix)
@@ -106,22 +100,19 @@ def predict_genus(genus, features, classifier, manifest):
             raise ValueError('Unexpected enterotype model classes or probability dimensions')
         predicted = classifier.predict(matrix).astype(int)
         labels = manifest['class_labels']
-        result.loc[valid, 'enterotype'] = [labels[str(x)]['enterotype'] for x in predicted]
-        result.loc[valid, 'enterotype_name'] = [labels[str(x)]['name'] for x in predicted]
-        for code, column in [(1, 'prob_Toyama_vET'), (0, 'prob_Alis_vET')]:
-            result.loc[valid, column] = probabilities[:, np.flatnonzero(classes == code)[0]]
+        result.loc[valid, 'enterotype'] = [labels[str(x)]['name'].removesuffix('-vET') for x in predicted]
         positions = {int(c): i for i, c in enumerate(classes)}
-        result.loc[valid, 'predicted_probability'] = probabilities[
+        result.loc[valid, 'probability'] = probabilities[
             np.arange(len(predicted)), [positions[int(x)] for x in predicted]]
     return result
 
 
 def run_enterotype(args, logger):
     try:
-        import xgboost
+        import sklearn  # Required by the XGBClassifier interface.
         from xgboost import XGBClassifier
     except ImportError as exc:
-        raise ImportError('Enterotyping requires XGBoost. Install from the source directory with '
+        raise ImportError('Enterotyping requires XGBoost and scikit-learn. Install from the source directory with '
                           'python -m pip install ".[enterotype]"') from exc
     out = Path(args.output).expanduser()
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
@@ -147,17 +138,4 @@ def run_enterotype(args, logger):
         logger.warning('%d samples have zero model-feature abundance and are Unassigned', unassigned)
     out.mkdir(parents=True, exist_ok=True)
     result.to_csv(out/'enterotypes.tsv', sep='\t', na_rep='NA')
-    pd.DataFrame({'feature': features, 'present_in_input': [f in genus.index for f in features]}).to_csv(
-        out/'model_feature_coverage.tsv', sep='\t', index=False)
-    config = dict(model_id=manifest['model_id'], model_resource_version=manifest['resource_version'],
-                  model_files_sha256=manifest['sha256'], input=str(Path(args.input).expanduser().resolve()),
-                  input_rank=args.input_rank, abundance_unit=args.abundance_unit, threads=args.threads,
-                  taxonomy_column=manifest['taxonomy_column'], xgboost_version=xgboost.__version__,
-                  training_library_version=manifest['training_library_version'], samples=len(result),
-                  input_features=len(frame), model_features=len(features),
-                  model_features_present=found, unassigned_samples=unassigned,
-                  class_labels=manifest['class_labels'], zero_model_mass=manifest['zero_model_mass'],
-                  preprocessing=manifest['input'], missing_model_genera='filled with zero',
-                  probability_rejection_threshold=None)
-    (out/'run_config.json').write_text(json.dumps(config, indent=2)+'\n')
     logger.info('Assigned %d/%d samples. Results: %s', len(result)-unassigned, len(result), out/'enterotypes.tsv')
