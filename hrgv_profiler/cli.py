@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""HRGV-Profiler: CLI preview and verified database archive downloads."""
+"""Command-line interface for downloads, taxonomic profiling and enterotyping."""
 import argparse
 import csv
 import hashlib
@@ -10,8 +10,8 @@ from pathlib import Path
 import sys
 import time
 import urllib.request
-from bracken_lengths import available_lengths, choose_length
-from progress_display import ProgressDisplay, HideLiveCheckpoints
+from .utils.bracken_lengths import available_lengths, choose_length
+from .utils.progress_display import ProgressDisplay, HideLiveCheckpoints
 
 VERSION = '0.1.0.dev0'
 RECORD = '24434073'
@@ -125,7 +125,7 @@ def taxonomy_options(p, stage):
     g.add_argument('--db', choices=tuple(DATABASES), help='Database selection')
     g.add_argument('--db-path', help='Exact directory of an existing extracted DB (overrides DB root lookup)')
     g.add_argument('--db-dir', help='DB root: --db-dir > HRGV_DB_DIR > ~/.local/share/hrgv-profiler/databases')
-    g.add_argument('--feature-metadata', help='Advanced: override automatically bundled HRGV length/taxonomy metadata')
+    g.add_argument('--feature-metadata', help='Advanced: override HRGV-Profiler genome lengths and taxonomy')
     g.add_argument('--kraken2-executable', default='kraken2', help='Kraken2 executable or path')
     g.add_argument('--bracken-executable', default='bracken', help='Bracken executable or path')
     g.add_argument('--show-config', action='store_true', help='Print settings as JSON; do not run analysis')
@@ -172,6 +172,13 @@ def build_parser():
     sub = p.add_subparsers(dest='command')
     sub.required = True
     fmt = argparse.ArgumentDefaultsHelpFormatter
+    d = sub.add_parser('download-db', formatter_class=fmt,
+        help='Download and verify a Zenodo database archive',
+        description='Downloads .tar.gz archives only; extraction is a separate step.')
+    d.add_argument('--db', choices=tuple(DATABASES), required=True)
+    d.add_argument('--db-dir', help='Download root; defaults to HRGV_DB_DIR or ~/.local/share/hrgv-profiler/databases')
+    d.add_argument('--list-url', action='store_true', help='Print URL and destination without downloading')
+    common_logging(d)
     t = sub.add_parser('taxonomy', formatter_class=fmt,
         help='Whole workflow or individual stage preview',
         description='Run the complete taxonomy workflow with any HRGV DB. Individual stages currently support previews only.',
@@ -183,13 +190,19 @@ def build_parser():
         s = stages.add_parser(stage, formatter_class=fmt, help=stage+' stage preview')
         taxonomy_options(s, stage)
         s.set_defaults(stage=stage)
-    d = sub.add_parser('download-db', formatter_class=fmt,
-        help='Download and verify a Zenodo database archive',
-        description='Downloads .tar.gz archives only; extraction is a separate step.')
-    d.add_argument('--db', choices=tuple(DATABASES), required=True)
-    d.add_argument('--db-dir', help='Download root; defaults to HRGV_DB_DIR or ~/.local/share/hrgv-profiler/databases')
-    d.add_argument('--list-url', action='store_true', help='Print URL and destination without downloading')
-    common_logging(d)
+    e = sub.add_parser('enterotype', formatter_class=fmt,
+        help='Assign Toyama-vET / Alis-vET with the frozen HRGV model',
+        description='Predict viral enterotypes using HRGV-Profiler genus taxonomy and relative abundance. '
+                    'Rows are features, columns are samples. Family input cannot resolve genera.')
+    e.add_argument('-i', '--input', required=True, help='Length-corrected relative abundance TSV (.gz supported)')
+    e.add_argument('--input-rank', choices=('genus', 'species', 'variant'), required=True,
+                   help='Input rank; species/vOTU and variant rows are summed using HRGV-Profiler genus taxonomy')
+    e.add_argument('-o', '--output', '--out-dir', dest='output', required=True,
+                   help='New or empty output directory')
+    e.add_argument('--abundance-unit', choices=('fraction', 'percent'), default='fraction',
+                   help='Input scale: fractions (0–1) or percentages (0–100); no reclosure is performed')
+    e.add_argument('--threads', type=positive, default=1, help='XGBoost CPU threads')
+    common_logging(e)
     return p
 
 
@@ -325,8 +338,12 @@ def main(argv=None):
         if args.command == 'download-db':
             download(args, logger)
             return 0
+        if args.command == 'enterotype':
+            from .enterotype import run_enterotype
+            run_enterotype(args, logger)
+            return 0
         if not (args.dry_run or args.show_config):
-            from taxonomy_pipeline import run_pipeline
+            from .taxonomy import run_pipeline
             run_pipeline(args, logger)
             return 0
         config = vars(args).copy()

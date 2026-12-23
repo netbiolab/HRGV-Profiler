@@ -10,13 +10,13 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from progress_display import ProgressDisplay
+from .utils.progress_display import ProgressDisplay
 
 
 def run_pipeline(args, logger):
     import pandas as pd
     import numpy as np
-    from hrgv_profiler import manifest, resolve_database, prepare_output, file_log, plan_bracken_lengths
+    from .cli import manifest, resolve_database, prepare_output, file_log, plan_bracken_lengths
     if args.stage != 'all' or args.db not in ('repr_votus','concat_variants','concat_votus'):
         raise ValueError('Choose an HRGV database; individual stages currently support previews only.')
     variant_db = args.db == 'concat_variants'
@@ -47,7 +47,7 @@ def run_pipeline(args, logger):
             raise ValueError(name+' executable not found')
     from hrgv_data import metadata_path as bundled_metadata_path
     metadata_path = Path(args.feature_metadata).expanduser() if args.feature_metadata else bundled_metadata_path(args.db)
-    metadata_source = 'custom' if args.feature_metadata else 'bundled HRGV v8 / HRGV_ICTV_RESOLVED_TAXONOMY'
+    metadata_source = 'custom' if args.feature_metadata else 'HRGV-Profiler taxonomy and genome lengths'
     logger.info('Loading taxonomy and genome lengths: %s', metadata_source)
     meta = pd.read_csv(metadata_path, sep='\t', dtype={'feature':str}).set_index('feature')
     if meta.index.has_duplicates or 'length_bp' not in meta:
@@ -136,7 +136,7 @@ def run_pipeline(args, logger):
         listing=paths['logs']/'coverage_inputs.tsv'
         listing.write_text('\n'.join(str(reports[s['sample']]) for s in samples)+'\n')
         with ProgressDisplay(logger,'Minimizer coverage filtering',quiet=args.quiet):
-            command([sys.executable,Path(__file__).with_name('coverage_filtering.py'),'-i',listing,'-d',db,
+            command([sys.executable,'-m', 'hrgv_profiler.utils.coverage_filtering','-i',listing,'-d',db,
                      '-t',workers['coverage'],'-c',args.coverage_threshold,'-r',coverage_code,'-n',coverage_name,'-s','2'],paths['logs']/'coverage.log')
         filtered={}
         for s in samples:

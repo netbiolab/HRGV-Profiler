@@ -5,6 +5,7 @@ prune results
 global-exclude *.pyc
 
 recursive-include hrgv_data *.tsv.gz *.json
+recursive-include hrgv_data/enterotype *.tsv
 include scripts/build_feature_metadata.py
 
 recursive-include examples *.py *.md *.json *.fastq.gz

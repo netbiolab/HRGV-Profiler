@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from bracken_lengths import available_lengths, choose_length, estimate_length
+from hrgv_profiler.utils.bracken_lengths import available_lengths, choose_length, estimate_length
 
 
 def record(length):
@@ -32,7 +32,7 @@ class LengthTests(unittest.TestCase):
             self.assertEqual(r['selected_read_length'],90)
 
     def test_override_skips_fastq(self):
-        with patch('bracken_lengths.estimate_length',side_effect=AssertionError('must not sample')):
+        with patch('hrgv_profiler.utils.bracken_lengths.estimate_length',side_effect=AssertionError('must not sample')):
             self.assertEqual(choose_length([], [90,100], override=100)['method'],'manual')
             with self.assertRaises(ValueError): choose_length([], [90,100],override=125)
 

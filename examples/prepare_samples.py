@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write an absolute-path TSV for the three bundled example samples."""
+"""Write an absolute-path TSV for the three included example samples."""
 import csv
 from pathlib import Path
 

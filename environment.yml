@@ -11,4 +11,4 @@ dependencies:
   - bracken==3.1
   - pip
   - pip:
-      - .
+      - ".[enterotype]"

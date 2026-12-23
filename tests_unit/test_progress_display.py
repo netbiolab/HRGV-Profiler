@@ -9,8 +9,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from progress_display import ProgressDisplay, HideLiveCheckpoints
-import hrgv_profiler as h
+from hrgv_profiler.utils.progress_display import ProgressDisplay, HideLiveCheckpoints
+from hrgv_profiler import cli as h
 
 
 class Terminal(io.StringIO):

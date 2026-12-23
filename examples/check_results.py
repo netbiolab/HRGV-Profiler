@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate a completed run of the three bundled samples."""
+"""Validate a completed run of the three included samples."""
 import argparse
 from pathlib import Path
 import numpy as np

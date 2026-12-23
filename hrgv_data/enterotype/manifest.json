@@ -1,0 +1,30 @@
+{
+  "model_id": "genus_N500_K2_9c6f02cd0b53",
+  "resource_version": 1,
+  "model_library": "xgboost",
+  "training_library_version": "3.2.0",
+  "n_features": 1780,
+  "n_reference_samples": 3169,
+  "n_reference_cohorts": 22,
+  "seed": 20261030,
+  "class_labels": {
+    "0": {
+      "enterotype": "VET2",
+      "name": "Alis-vET"
+    },
+    "1": {
+      "enterotype": "VET1",
+      "name": "Toyama-vET"
+    }
+  },
+  "input": "Genome-length-corrected relative abundance in fractions; preserve original full-profile scale after feature selection. No log/CLR transform, pseudocount, standardization, or reclosure.",
+  "taxonomy_column": "HRGV_ICTV_RESOLVED_TAXONOMY",
+  "zero_model_mass": "Unassigned; probabilities not reported",
+  "probability_rejection_threshold": null,
+  "source_model": "34_assignment_grouped_cv/genus_N500_K2_9c6f02cd0b53/xgboost_full_reference.json",
+  "source_features": "30_embeddings/cache/genus_f69221a6b62b/features.tsv",
+  "sha256": {
+    "model.json": "ab6c5876b0bca494b5604992ce82803566b1000cd618e69698d8075f32555258",
+    "features.tsv": "8c6e2a641833b695707571b257629da069b6540b28e02bf5981972eaaf77db3e"
+  }
+}
